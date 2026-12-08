@@ -410,6 +410,11 @@ Omitting `REOMP_REPLAY_CKPT_RUN_ID` in checkpoint-enabled replay selects
 the legacy A/B checkpoint format. Keep a run ID set when using the versioned
 ReOMP replay APIs above.
 
+# Benchmarks
+
+See [the HOKUSAI benchmark guide](benchmark/README.md) to build and test the
+ReMPI and ReOMP applications with Slurm.
+
 # References
 
   * Kento Sato, Dong H. Ahn, Ignacio Laguna, Gregory L. Lee, and Martin Schulz. 2015. Clock delta compression for scalable order-replay of non-deterministic parallel applications. In Proceedings of the International Conference for High Performance Computing, Networking, Storage and Analysis (SC '15). ACM, New York, NY, USA, , Article 62 , 12 pages. DOI=http://dx.doi.org/10.1145/2807591.2807642
