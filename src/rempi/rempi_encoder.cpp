@@ -22,6 +22,11 @@
    Place, Suite 330, Boston, MA 02111-1307 USA
    ============================ReMPI:LICENSE========================================= */
 #include <stdlib.h>
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <limits>
 #include <stdio.h>
 #include <string.h>
 
@@ -211,10 +216,19 @@ void rempi_encoder::set_record_path(string path)
 int ct = 0;
 void rempi_encoder::open_record_file()
 {
+  if (record_fs.is_open()) return;
 
   //  REMPI_DBG("open: %s ||%d", record_path.c_str(), ct++);
 
   if (rempi_mode == REMPI_ENV_REMPI_MODE_RECORD) {
+    if (rempi_cr_enabled()) {
+      const int fd = open(record_path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, S_IRUSR | S_IWUSR);
+      if (fd < 0) {
+        REMPI_ERR("Cannot create fresh ReMPI log %s: %s (set REMPI_CR_RESTART=1 on restart)",
+                  record_path.c_str(), strerror(errno));
+      }
+      close(fd);
+    }
     record_fs.open(this->record_path.c_str(), ios::out);
   } else if (rempi_mode == REMPI_ENV_REMPI_MODE_REPLAY) {
     record_fs.open(this->record_path.c_str(), ios::in);
@@ -228,6 +242,42 @@ void rempi_encoder::open_record_file()
   }
   
   return;
+}
+
+bool rempi_encoder::resume_record_file(rempi_replay_cursor position)
+{
+  if (record_fs.is_open() ||
+      position.chunk_offset > static_cast<uint64_t>(std::numeric_limits<off_t>::max())) {
+    return false;
+  }
+  const auto offset = static_cast<off_t>(position.chunk_offset);
+  if (mode == REMPI_ENV_REMPI_MODE_RECORD) {
+    record_fs.open(record_path, ios::in | ios::out | ios::binary);
+    if (!record_fs || truncate(record_path.c_str(), offset) != 0) return false;
+    record_fs.seekp(offset);
+  } else {
+    record_fs.open(record_path, ios::in | ios::binary);
+    record_fs.seekg(offset);
+    cr_resume_position = position;
+  }
+  return static_cast<bool>(record_fs);
+}
+
+bool rempi_encoder::sync_record_file(uint64_t &offset)
+{
+  record_fs.flush();
+  const std::streamoff position = record_fs.tellp();
+  if (!record_fs || position < 0) return false;
+  const int fd = open(record_path.c_str(), O_WRONLY | O_CLOEXEC);
+  if (fd < 0) return false;
+  int result;
+  do {
+    result = fdatasync(fd);
+  } while (result < 0 && errno == EINTR);
+  close(fd);
+  if (result != 0) return false;
+  offset = static_cast<uint64_t>(position);
+  return true;
 }
 
 rempi_encoder_input_format* rempi_encoder::create_encoder_input_format()

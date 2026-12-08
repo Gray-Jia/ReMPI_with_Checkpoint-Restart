@@ -152,7 +152,10 @@ int rempi_recorder::record_init(int *argc, char ***argv, int rank)
   this->init(rank);
   record_thread = new rempi_io_thread(recording_event_list, replaying_event_list, rempi_mode, mc_encoder); //0: recording mode
   rempi_sig_handler_init(rank, record_thread, recording_event_list, &validation_code);
-  record_thread->start();
+  if (!rempi_cr_restart_pending()) {
+    record_thread->start();
+    cr_io_started = true;
+  }
   return 0;
 }
 
@@ -160,8 +163,13 @@ int rempi_recorder::replay_init(int *argc, char ***argv, int rank)
 {
   this->init(rank);
   read_record_thread = new rempi_io_thread(recording_event_list, replaying_event_list, rempi_mode, mc_encoder); //1: replay mode
-  rempi_sig_handler_init(rank, record_thread, recording_event_list, &validation_code);
-  read_record_thread->start();
+  if (!rempi_cr_enabled()) {
+    rempi_sig_handler_init(rank, record_thread, recording_event_list, &validation_code);
+  }
+  if (!rempi_cr_restart_pending()) {
+    read_record_thread->start();
+    cr_io_started = true;
+  }
   return 0;
 }
 
@@ -1238,8 +1246,37 @@ int rempi_recorder::post_process_collective()
 }
 
 
+bool rempi_recorder::checkpoint_position(rempi_replay_cursor &position, uint64_t &hash)
+{
+  if (!cr_io_started || rempi_reqmg_has_pending_requests()) return false;
+  hash = validation_code;
+  if (rempi_mode == REMPI_ENV_REMPI_MODE_RECORD) {
+    position = {};
+    return record_thread->checkpoint_record(position.chunk_offset);
+  }
+  position = replaying_event_list->replay_position();
+  return true;
+}
+
+bool rempi_recorder::restore_position(rempi_replay_cursor position, uint64_t hash)
+{
+  if (cr_io_started || !mc_encoder->resume_record_file(position)) return false;
+  validation_code = hash;
+  if (rempi_mode == REMPI_ENV_REMPI_MODE_RECORD) {
+    record_thread->start();
+  } else {
+    replaying_event_list->set_replay_position(position);
+    read_record_thread->start();
+  }
+  cr_io_started = true;
+  return true;
+}
+
 int rempi_recorder::record_finalize(void)
 {
+  if (rempi_cr_restart_pending()) {
+    REMPI_ERR("ReMPI finalized before its requested checkpoint was restored");
+  }
   int ret;
   size_t global_validation_code;
 
@@ -1266,6 +1303,9 @@ int rempi_recorder::record_finalize(void)
 
 int rempi_recorder::replay_finalize(void)
 {
+  if (rempi_cr_restart_pending()) {
+    REMPI_ERR("ReMPI finalized before its requested checkpoint was restored");
+  }
   int ret;
   size_t global_validation_code;
 

@@ -81,6 +81,11 @@ vector<vector<rempi_matching_id*>*> rempi_matching_id_vec_vec;
 unordered_map<int, int> test_id_to_set_id;
 unordered_map<MPI_Request, rempi_reqmg_recv_args*> request_to_recv_args_umap;
 unordered_map<MPI_Request, rempi_reqmg_send_args*> request_to_send_id_umap;
+
+bool rempi_reqmg_has_pending_requests()
+{
+  return !request_to_recv_args_umap.empty() || !request_to_send_id_umap.empty();
+}
 unordered_map<string, int> test_ids_map;
 int next_test_id_to_assign = 0;
 

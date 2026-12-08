@@ -26,6 +26,7 @@
 
 #include <list>
 #include <map>
+#include <atomic>
 #include <unordered_map>
 #include <unistd.h>
 
@@ -49,7 +50,8 @@ class rempi_event_list
   rempi_event *previous_recording_event;
   unordered_map<int, rempi_event*> previous_recording_event_umap;
   unordered_map<int, rempi_event*> previous_replaying_event_umap;
-  bool is_push_closed;
+  std::atomic<bool> is_push_closed;
+  rempi_replay_cursor cr_replay_cursor = {};
   T mpi_event;
   rempi_mutex mtx;
   size_t max_size;
@@ -112,6 +114,9 @@ class rempi_event_list
   void normal_push(T event);
   void push(rempi_event *event);
   void push_all();
+  void flush_pending_record_event();
+  rempi_replay_cursor replay_position() const { return cr_replay_cursor; }
+  void set_replay_position(rempi_replay_cursor position) { cr_replay_cursor = position; }
   void close_push();
   T pop();
   T front();

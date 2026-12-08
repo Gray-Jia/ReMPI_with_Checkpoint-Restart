@@ -273,6 +273,7 @@ rempi_re *rempi_record_replay;
 // }
 
 void init_rempi() {
+  rempi_cr_configure();
   if ((rempi_encode == REMPI_ENV_REMPI_ENCODE_BASIC) && rempi_lite) {
     rempi_record_replay = new rempi_re(new rempi_recorder());
   } else if (rempi_lite) {
@@ -424,6 +425,7 @@ _EXTERN_C_ void mpi_init_thread__(MPI_Fint *required, MPI_Fint *provided, MPI_Fi
 /* ================== C Wrappers for MPI_Recv ================== */
 _EXTERN_C_ int PMPI_Recv(void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Status *arg_6);
 _EXTERN_C_ int MPI_Recv(void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Status *arg_6) {
+  if (rempi_internal_thread) return PMPI_Recv(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6);
   int _wrap_py_return_val = 0;
   {
     REMPI_PREPRINT;
@@ -487,7 +489,8 @@ _EXTERN_C_ void mpi_recv__(MPI_Fint *buf, MPI_Fint *count, MPI_Fint *datatype, M
 /* ================== C Wrappers for MPI_Irecv ================== */
 _EXTERN_C_ int PMPI_Irecv(void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6);
 _EXTERN_C_ int MPI_Irecv(void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6)
-{ 
+{
+  if (rempi_internal_thread) return PMPI_Irecv(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   _wrap_py_return_val = rempi_record_replay->re_irecv(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6);
@@ -534,7 +537,8 @@ _EXTERN_C_ void mpi_irecv__(MPI_Fint *buf, MPI_Fint *count, MPI_Fint *datatype, 
 /* ================== C Wrappers for MPI_Test ================== */
 _EXTERN_C_ int PMPI_Test(MPI_Request *arg_0, int *arg_1, MPI_Status *arg_2);
 _EXTERN_C_ int MPI_Test(MPI_Request *arg_0, int *arg_1, MPI_Status *arg_2)
-{ 
+{
+  if (rempi_internal_thread) return PMPI_Test(arg_0, arg_1, arg_2);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   _wrap_py_return_val = rempi_record_replay->re_test(arg_0, arg_1, arg_2);
@@ -593,6 +597,7 @@ _EXTERN_C_ void mpi_test__(MPI_Fint *request, MPI_Fint *flag, MPI_Fint *status, 
 /* ================== C Wrappers for MPI_Testany ================== */
 _EXTERN_C_ int PMPI_Testany(int arg_0, MPI_Request *arg_1, int *arg_2, int *arg_3, MPI_Status *arg_4);
 _EXTERN_C_ int MPI_Testany(int arg_0, MPI_Request *arg_1, int *arg_2, int *arg_3, MPI_Status *arg_4) {
+  if (rempi_internal_thread) return PMPI_Testany(arg_0, arg_1, arg_2, arg_3, arg_4);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {  
@@ -659,7 +664,8 @@ _EXTERN_C_ void mpi_testany__(MPI_Fint *count, MPI_Fint array_of_requests[], MPI
 /* ================== C Wrappers for MPI_Testsome ================== */
 _EXTERN_C_ int PMPI_Testsome(int arg_0, MPI_Request *arg_1, int *arg_2, int *arg_3, MPI_Status *arg_4);
 _EXTERN_C_ int MPI_Testsome(int arg_0, MPI_Request *arg_1, int *arg_2, int *arg_3, MPI_Status *arg_4)
-{ 
+{
+  if (rempi_internal_thread) return PMPI_Testsome(arg_0, arg_1, arg_2, arg_3, arg_4);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   _wrap_py_return_val = rempi_record_replay->re_testsome(arg_0, arg_1, arg_2, arg_3, arg_4);
@@ -731,6 +737,7 @@ _EXTERN_C_ void mpi_testsome__(MPI_Fint *incount, MPI_Fint array_of_requests[], 
 /* ================== C Wrappers for MPI_Testall ================== */
 _EXTERN_C_ int PMPI_Testall(int arg_0, MPI_Request *arg_1, int *arg_2, MPI_Status *arg_3);
 _EXTERN_C_ int MPI_Testall(int arg_0, MPI_Request *arg_1, int *arg_2, MPI_Status *arg_3) {
+  if (rempi_internal_thread) return PMPI_Testall(arg_0, arg_1, arg_2, arg_3);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -797,6 +804,7 @@ _EXTERN_C_ void mpi_testall__(MPI_Fint *count, MPI_Fint array_of_requests[], MPI
 
 _EXTERN_C_ int PMPI_Wait(MPI_Request *arg_1, MPI_Status *arg_2);
 _EXTERN_C_ int MPI_Wait(MPI_Request *arg_1, MPI_Status *arg_2) {
+  if (rempi_internal_thread) return PMPI_Wait(arg_1, arg_2);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   _wrap_py_return_val = rempi_record_replay->re_wait(arg_1, arg_2);
@@ -855,6 +863,7 @@ _EXTERN_C_ void mpi_wait__(MPI_Fint *request, MPI_Fint *status, MPI_Fint *ierr) 
 
 _EXTERN_C_ int PMPI_Waitany(int arg_0, MPI_Request *arg_1, int *arg_2, MPI_Status *arg_3);
 _EXTERN_C_ int MPI_Waitany(int arg_0, MPI_Request *arg_1, int *arg_2, MPI_Status *arg_3) {
+  if (rempi_internal_thread) return PMPI_Waitany(arg_0, arg_1, arg_2, arg_3);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -925,6 +934,7 @@ _EXTERN_C_ void mpi_waitany__(MPI_Fint *count, MPI_Fint array_of_requests[], MPI
 
 _EXTERN_C_ int PMPI_Waitsome(int arg_0, MPI_Request *arg_1, int *arg_2, int *arg_3, MPI_Status *arg_4);
 _EXTERN_C_ int MPI_Waitsome(int arg_0, MPI_Request *arg_1, int *arg_2, int *arg_3, MPI_Status *arg_4) {
+  if (rempi_internal_thread) return PMPI_Waitsome(arg_0, arg_1, arg_2, arg_3, arg_4);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -998,6 +1008,7 @@ _EXTERN_C_ void mpi_waitsome__(MPI_Fint *incount, MPI_Fint array_of_requests[], 
 /* ================== C Wrappers for MPI_Waitall ================== */
 _EXTERN_C_ int PMPI_Waitall(int arg_0, MPI_Request *arg_1, MPI_Status *arg_2);
 _EXTERN_C_ int MPI_Waitall(int arg_0, MPI_Request *arg_1, MPI_Status *arg_2) {
+  if (rempi_internal_thread) return PMPI_Waitall(arg_0, arg_1, arg_2);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
 #ifdef REMPI_HYPRE_TEST
@@ -1074,6 +1085,7 @@ _EXTERN_C_ void mpi_waitall__(MPI_Fint *count, MPI_Fint array_of_requests[], MPI
 /* ================== C Wrappers for MPI_Probe ================== */
 _EXTERN_C_ int PMPI_Probe(int arg_0, int arg_1, MPI_Comm arg_2, MPI_Status *arg_3);
 _EXTERN_C_ int MPI_Probe(int arg_0, int arg_1, MPI_Comm arg_2, MPI_Status *arg_3) {
+  if (rempi_internal_thread) return PMPI_Probe(arg_0, arg_1, arg_2, arg_3);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {  
@@ -1129,6 +1141,7 @@ _EXTERN_C_ void mpi_probe__(MPI_Fint *source, MPI_Fint *tag, MPI_Fint *comm, MPI
 /* ================== C Wrappers for MPI_Iprobe ================== */
 _EXTERN_C_ int PMPI_Iprobe(int arg_0, int arg_1, MPI_Comm arg_2, int *flag, MPI_Status *arg_4);
 _EXTERN_C_ int MPI_Iprobe(int arg_0, int arg_1, MPI_Comm arg_2, int *flag, MPI_Status *arg_4) {
+  if (rempi_internal_thread) return PMPI_Iprobe(arg_0, arg_1, arg_2, flag, arg_4);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {   
@@ -1183,6 +1196,7 @@ _EXTERN_C_ void mpi_iprobe__(MPI_Fint *source, MPI_Fint *tag, MPI_Fint *comm, MP
 /* ================== C Wrappers for MPI_Cancel ================== */
 _EXTERN_C_ int PMPI_Cancel(MPI_Request *arg_0);
 _EXTERN_C_ int MPI_Cancel(MPI_Request *arg_0) {
+  if (rempi_internal_thread) return PMPI_Cancel(arg_0);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -1228,6 +1242,7 @@ _EXTERN_C_ void mpi_cancel__(MPI_Fint *request, MPI_Fint *ierr) {
 /* ================== C Wrappers for MPI_Request_free ================== */
 _EXTERN_C_ int PMPI_Request_free(MPI_Request *arg_0);
 _EXTERN_C_ int MPI_Request_free(MPI_Request *arg_0) {
+  if (rempi_internal_thread) return PMPI_Request_free(arg_0);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -1421,6 +1436,7 @@ _EXTERN_C_ void mpi_type_struct__(MPI_Fint *count, MPI_Fint array_of_blocklength
 /* ================== C Wrappers for MPI_Comm_split ================== */
 _EXTERN_C_ int PMPI_Comm_split(MPI_Comm arg_0, int arg_1, int arg_2, MPI_Comm *arg_3);
 _EXTERN_C_ int MPI_Comm_split(MPI_Comm arg_0, int arg_1, int arg_2, MPI_Comm *arg_3) {
+  if (rempi_internal_thread) return PMPI_Comm_split(arg_0, arg_1, arg_2, arg_3);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -1465,6 +1481,7 @@ _EXTERN_C_ void mpi_comm_split__(MPI_Fint *comm, MPI_Fint *color, MPI_Fint *key,
 /* ================== C Wrappers for MPI_Comm_create ================== */
 _EXTERN_C_ int PMPI_Comm_create(MPI_Comm arg_0, MPI_Group arg_1, MPI_Comm *arg_2);
 _EXTERN_C_ int MPI_Comm_create(MPI_Comm arg_0, MPI_Group arg_1, MPI_Comm *arg_2) {
+  if (rempi_internal_thread) return PMPI_Comm_create(arg_0, arg_1, arg_2);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -1513,6 +1530,7 @@ _EXTERN_C_ void mpi_comm_create__(MPI_Fint *comm, MPI_Fint *group, MPI_Fint *new
 /* ================== C Wrappers for MPI_Comm_free ================== */
 _EXTERN_C_ int PMPI_Comm_free(MPI_Comm *arg_0);
 _EXTERN_C_ int MPI_Comm_free(MPI_Comm *arg_0) {
+  if (rempi_internal_thread) return PMPI_Comm_free(arg_0);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {  
@@ -1651,6 +1669,7 @@ _EXTERN_C_ void mpi_comm_size__(MPI_Fint *comm, MPI_Fint *size, MPI_Fint *ierr) 
 /* ================== C Wrappers for MPI_Comm_dup ================== */
 _EXTERN_C_ int PMPI_Comm_dup(MPI_Comm arg_0, MPI_Comm *arg_1);
 _EXTERN_C_ int MPI_Comm_dup(MPI_Comm arg_0, MPI_Comm *arg_1) {
+  if (rempi_internal_thread) return PMPI_Comm_dup(arg_0, arg_1);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -1788,6 +1807,7 @@ _EXTERN_C_ int MPI_Finalize()
   int _wrap_py_return_val = 0;
   _wrap_py_return_val = rempi_record_replay->re_finalize();
   delete rempi_record_replay;
+  rempi_record_replay = nullptr;
   REMPI_POSTPRINT;
   return _wrap_py_return_val;
 }
@@ -1823,6 +1843,7 @@ _EXTERN_C_ void mpi_finalize__(MPI_Fint *ierr) {
 /* ================== C Wrappers for MPI_Isend ================== */
 _EXTERN_C_ int PMPI_Isend(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6);
 _EXTERN_C_ int MPI_Isend(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6) {
+  if (rempi_internal_thread) return PMPI_Isend(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -1868,6 +1889,7 @@ _EXTERN_C_ void mpi_isend__(MPI_Fint *buf, MPI_Fint *count, MPI_Fint *datatype, 
 /* ================== C Wrappers for MPI_Ibsend ================== */
 _EXTERN_C_ int PMPI_Ibsend(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6);
 _EXTERN_C_ int MPI_Ibsend(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6) {
+  if (rempi_internal_thread) return PMPI_Ibsend(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -1915,6 +1937,7 @@ _EXTERN_C_ void mpi_ibsend__(MPI_Fint *buf, MPI_Fint *count, MPI_Fint *datatype,
 /* ================== C Wrappers for MPI_Irsend ================== */
 _EXTERN_C_ int PMPI_Irsend(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6);
 _EXTERN_C_ int MPI_Irsend(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6) {
+  if (rempi_internal_thread) return PMPI_Irsend(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -1961,6 +1984,7 @@ _EXTERN_C_ void mpi_irsend__(MPI_Fint *buf, MPI_Fint *count, MPI_Fint *datatype,
 /* ================== C Wrappers for MPI_Issend ================== */
 _EXTERN_C_ int PMPI_Issend(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6);
 _EXTERN_C_ int MPI_Issend(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6) {
+  if (rempi_internal_thread) return PMPI_Issend(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2007,6 +2031,7 @@ _EXTERN_C_ void mpi_issend__(MPI_Fint *buf, MPI_Fint *count, MPI_Fint *datatype,
 /* ================== C Wrappers for MPI_Send ================== */
 _EXTERN_C_ int PMPI_Send(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5);
 _EXTERN_C_ int MPI_Send(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5) {
+  if (rempi_internal_thread) return PMPI_Send(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2054,6 +2079,7 @@ _EXTERN_C_ void mpi_send__(MPI_Fint *buf, MPI_Fint *count, MPI_Fint *datatype, M
 /* ================== C Wrappers for MPI_Send ================== */
 _EXTERN_C_ int PMPI_Bsend(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5);
 _EXTERN_C_ int MPI_Bsend(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5) {
+  if (rempi_internal_thread) return PMPI_Bsend(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2101,6 +2127,7 @@ _EXTERN_C_ void mpi_bsend__(MPI_Fint *buf, MPI_Fint *count, MPI_Fint *datatype, 
 /* ================== C Wrappers for MPI_Send ================== */
 _EXTERN_C_ int PMPI_Rsend(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5);
 _EXTERN_C_ int MPI_Rsend(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5) {
+  if (rempi_internal_thread) return PMPI_Rsend(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2146,6 +2173,7 @@ _EXTERN_C_ void mpi_rsend__(MPI_Fint *ibuf, MPI_Fint *count, MPI_Fint *datatype,
 /* ================== C Wrappers for MPI_Send ================== */
 _EXTERN_C_ int PMPI_Ssend(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5);
 _EXTERN_C_ int MPI_Ssend(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5) {
+  if (rempi_internal_thread) return PMPI_Ssend(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2200,6 +2228,7 @@ _EXTERN_C_ void mpi_ssend__(MPI_Fint *buf, MPI_Fint *count, MPI_Fint *datatype, 
 _EXTERN_C_ int PMPI_Allreduce(mpi_const void *arg_0, void *arg_1, int arg_2, MPI_Datatype arg_3, MPI_Op arg_4, MPI_Comm arg_5);
 _EXTERN_C_ int MPI_Allreduce(mpi_const void *arg_0, void *arg_1, int arg_2, MPI_Datatype arg_3, MPI_Op arg_4, MPI_Comm arg_5)
 {
+  if (rempi_internal_thread) return PMPI_Allreduce(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2250,6 +2279,7 @@ _EXTERN_C_ void mpi_allreduce__(MPI_Fint *sendbuf, MPI_Fint *recvbuf, MPI_Fint *
 _EXTERN_C_ int PMPI_Reduce(mpi_const void *arg_0, void *arg_1, int arg_2, MPI_Datatype arg_3, MPI_Op arg_4, int arg_5, MPI_Comm arg_6);
 _EXTERN_C_ int MPI_Reduce(mpi_const void *arg_0, void *arg_1, int arg_2, MPI_Datatype arg_3, MPI_Op arg_4, int arg_5, MPI_Comm arg_6)
 {
+  if (rempi_internal_thread) return PMPI_Reduce(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2294,6 +2324,7 @@ _EXTERN_C_ void mpi_reduce__(MPI_Fint *sendbuf, MPI_Fint *recvbuf, MPI_Fint *cou
 /* ================== C Wrappers for MPI_Scan ================== */
 _EXTERN_C_ int PMPI_Scan(mpi_const void *arg_0, void *arg_1, int arg_2, MPI_Datatype arg_3, MPI_Op arg_4, MPI_Comm arg_5);
 _EXTERN_C_ int MPI_Scan(mpi_const void *arg_0, void *arg_1, int arg_2, MPI_Datatype arg_3, MPI_Op arg_4, MPI_Comm arg_5) {
+  if (rempi_internal_thread) return PMPI_Scan(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2339,6 +2370,7 @@ _EXTERN_C_ void mpi_scan__(MPI_Fint *sendbuf, MPI_Fint *recvbuf, MPI_Fint *count
 _EXTERN_C_ int PMPI_Allgather(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, void *arg_3, int arg_4, MPI_Datatype arg_5, MPI_Comm arg_6);
 _EXTERN_C_ int MPI_Allgather(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, void *arg_3, int arg_4, MPI_Datatype arg_5, MPI_Comm arg_6)
 {
+  if (rempi_internal_thread) return PMPI_Allgather(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   { 
@@ -2387,6 +2419,7 @@ _EXTERN_C_ void mpi_allgather__(MPI_Fint *sendbuf, MPI_Fint *sendcount, MPI_Fint
 /* ================== C Wrappers for MPI_Gatherv ================== */
 _EXTERN_C_ int PMPI_Gatherv(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, void *arg_3, mpi_const int *arg_4, mpi_const int *arg_5, MPI_Datatype arg_6, int arg_7, MPI_Comm arg_8);
 _EXTERN_C_ int MPI_Gatherv(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, void *arg_3, mpi_const int *arg_4, mpi_const int *arg_5, MPI_Datatype arg_6, int arg_7, MPI_Comm arg_8) {
+  if (rempi_internal_thread) return PMPI_Gatherv(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6, arg_7, arg_8);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2431,6 +2464,7 @@ _EXTERN_C_ void mpi_gatherv__(MPI_Fint *sendbuf, MPI_Fint *sendcount, MPI_Fint *
 /* ================== C Wrappers for MPI_Reduce_scatter ================== */
 _EXTERN_C_ int PMPI_Reduce_scatter(mpi_const void *arg_0, void *arg_1, mpi_const int *arg_2, MPI_Datatype arg_3, MPI_Op arg_4, MPI_Comm arg_5);
 _EXTERN_C_ int MPI_Reduce_scatter(mpi_const void *arg_0, void *arg_1, mpi_const int *arg_2, MPI_Datatype arg_3, MPI_Op arg_4, MPI_Comm arg_5) {
+  if (rempi_internal_thread) return PMPI_Reduce_scatter(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2476,6 +2510,7 @@ _EXTERN_C_ void mpi_reduce_scatter__(MPI_Fint *sendbuf, MPI_Fint *recvbuf, MPI_F
 /* ================== C Wrappers for MPI_Scatterv ================== */
 _EXTERN_C_ int PMPI_Scatterv(mpi_const void *arg_0, mpi_const int *arg_1, mpi_const int *arg_2, MPI_Datatype arg_3, void *arg_4, int arg_5, MPI_Datatype arg_6, int arg_7, MPI_Comm arg_8);
 _EXTERN_C_ int MPI_Scatterv(mpi_const void *arg_0, mpi_const int *arg_1, mpi_const int *arg_2, MPI_Datatype arg_3, void *arg_4, int arg_5, MPI_Datatype arg_6, int arg_7, MPI_Comm arg_8) {
+  if (rempi_internal_thread) return PMPI_Scatterv(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6, arg_7, arg_8);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2521,6 +2556,7 @@ _EXTERN_C_ void mpi_scatterv__(MPI_Fint *sendbuf, MPI_Fint sendcounts[], MPI_Fin
 /* ================== C Wrappers for MPI_Allgatherv ================== */
 _EXTERN_C_ int PMPI_Allgatherv(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, void *arg_3, mpi_const int *arg_4, mpi_const int *arg_5, MPI_Datatype arg_6, MPI_Comm arg_7);
 _EXTERN_C_ int MPI_Allgatherv(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, void *arg_3, mpi_const int *arg_4, mpi_const int *arg_5, MPI_Datatype arg_6, MPI_Comm arg_7) {
+  if (rempi_internal_thread) return PMPI_Allgatherv(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6, arg_7);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2566,6 +2602,7 @@ _EXTERN_C_ void mpi_allgatherv__(MPI_Fint *sendbuf, MPI_Fint *sendcount, MPI_Fin
 /* ================== C Wrappers for MPI_Scatter ================== */
 _EXTERN_C_ int PMPI_Scatter(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, void *arg_3, int arg_4, MPI_Datatype arg_5, int arg_6, MPI_Comm arg_7);
 _EXTERN_C_ int MPI_Scatter(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, void *arg_3, int arg_4, MPI_Datatype arg_5, int arg_6, MPI_Comm arg_7) {
+  if (rempi_internal_thread) return PMPI_Scatter(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6, arg_7);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2612,6 +2649,7 @@ _EXTERN_C_ void mpi_scatter__(MPI_Fint *sendbuf, MPI_Fint *sendcount, MPI_Fint *
 /* ================== C Wrappers for MPI_Bcast ================== */
 _EXTERN_C_ int PMPI_Bcast(void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, MPI_Comm arg_4);
 _EXTERN_C_ int MPI_Bcast(void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, MPI_Comm arg_4) {
+  if (rempi_internal_thread) return PMPI_Bcast(arg_0, arg_1, arg_2, arg_3, arg_4);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2660,6 +2698,7 @@ _EXTERN_C_ void mpi_bcast__(MPI_Fint *buffer, MPI_Fint *count, MPI_Fint *datatyp
 /* ================== C Wrappers for MPI_Alltoall ================== */
 _EXTERN_C_ int PMPI_Alltoall(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, void *arg_3, int arg_4, MPI_Datatype arg_5, MPI_Comm arg_6);
 _EXTERN_C_ int MPI_Alltoall(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, void *arg_3, int arg_4, MPI_Datatype arg_5, MPI_Comm arg_6) {
+  if (rempi_internal_thread) return PMPI_Alltoall(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2705,6 +2744,7 @@ _EXTERN_C_ void mpi_alltoall__(MPI_Fint *sendbuf, MPI_Fint *sendcount, MPI_Fint 
 /* ================== C Wrappers for MPI_Gather ================== */
 _EXTERN_C_ int PMPI_Gather(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, void *arg_3, int arg_4, MPI_Datatype arg_5, int arg_6, MPI_Comm arg_7);
 _EXTERN_C_ int MPI_Gather(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, void *arg_3, int arg_4, MPI_Datatype arg_5, int arg_6, MPI_Comm arg_7) {
+  if (rempi_internal_thread) return PMPI_Gather(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6, arg_7);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2792,6 +2832,7 @@ _EXTERN_C_ void mpi_get_count__(MPI_Fint *status, MPI_Fint *datatype, MPI_Fint *
 /* ================== C Wrappers for MPI_Barrier ================== */
 _EXTERN_C_ int PMPI_Barrier(MPI_Comm arg_0);
 _EXTERN_C_ int MPI_Barrier(MPI_Comm arg_0) {
+  if (rempi_internal_thread) return PMPI_Barrier(arg_0);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2838,6 +2879,7 @@ _EXTERN_C_ void mpi_barrier__(MPI_Fint *comm, MPI_Fint *ierr) {
 /* ================== C Wrappers for MPI_Recv_init ================== */
 _EXTERN_C_ int PMPI_Recv_init(void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6);
 _EXTERN_C_ int MPI_Recv_init(void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6) {
+  if (rempi_internal_thread) return PMPI_Recv_init(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2886,6 +2928,7 @@ _EXTERN_C_ void mpi_recv_init__(MPI_Fint *buf, MPI_Fint *count, MPI_Fint *dataty
 _EXTERN_C_ int PMPI_Send_init(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6);
 _EXTERN_C_ int MPI_Send_init(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6) 
 {
+  if (rempi_internal_thread) return PMPI_Send_init(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -2932,6 +2975,7 @@ _EXTERN_C_ void mpi_send_init__(MPI_Fint *buf, MPI_Fint *count, MPI_Fint *dataty
 /* ================== C Wrappers for MPI_Ssend_init ================== */
 _EXTERN_C_ int PMPI_Ssend_init(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6);
 _EXTERN_C_ int MPI_Ssend_init(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6) {
+  if (rempi_internal_thread) return PMPI_Ssend_init(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6);
   int _wrap_py_return_val = 0;
 
   {
@@ -2976,6 +3020,7 @@ _EXTERN_C_ void mpi_ssend_init__(MPI_Fint *arg_0, MPI_Fint *arg_1, MPI_Fint *arg
 /* ================== C Wrappers for MPI_Rsend_init ================== */
 _EXTERN_C_ int PMPI_Rsend_init(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6);
 _EXTERN_C_ int MPI_Rsend_init(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6) {
+  if (rempi_internal_thread) return PMPI_Rsend_init(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6);
   int _wrap_py_return_val = 0;
 
   {
@@ -3018,6 +3063,7 @@ _EXTERN_C_ void mpi_rsend_init__(MPI_Fint *arg_0, MPI_Fint *arg_1, MPI_Fint *arg
 /* ================== C Wrappers for MPI_Bsend_init ================== */
 _EXTERN_C_ int PMPI_Bsend_init(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6);
 _EXTERN_C_ int MPI_Bsend_init(mpi_const void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6) {
+  if (rempi_internal_thread) return PMPI_Bsend_init(arg_0, arg_1, arg_2, arg_3, arg_4, arg_5, arg_6);
   int _wrap_py_return_val = 0;
 
   {
@@ -3063,6 +3109,7 @@ _EXTERN_C_ void mpi_bsend_init__(MPI_Fint *arg_0, MPI_Fint *arg_1, MPI_Fint *arg
 _EXTERN_C_ int PMPI_Start(MPI_Request *arg_0);
 _EXTERN_C_ int MPI_Start(MPI_Request *arg_0) 
 {
+  if (rempi_internal_thread) return PMPI_Start(arg_0);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -3109,6 +3156,7 @@ _EXTERN_C_ void mpi_start__(MPI_Fint *request, MPI_Fint *ierr) {
 _EXTERN_C_ int PMPI_Startall(int arg_0, MPI_Request *arg_1);
 _EXTERN_C_ int MPI_Startall(int arg_0, MPI_Request *arg_1) 
 {
+  if (rempi_internal_thread) return PMPI_Startall(arg_0, arg_1);
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
@@ -3163,7 +3211,7 @@ _EXTERN_C_ int MPI_Abort(MPI_Comm arg_0, int arg_1) {
   REMPI_PREPRINT;
   int _wrap_py_return_val = 0;
   {
-    if (rempi_mode == 0) {
+    if (rempi_mode == REMPI_ENV_REMPI_MODE_RECORD && !rempi_cr_enabled()) {
       rempi_sig_handler_run(12);
     } else {
       _wrap_py_return_val = PMPI_Abort(arg_0, arg_1);

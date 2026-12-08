@@ -3,6 +3,8 @@ AM_CFLAGS = -fPIC -g -Wall -pthread -std=c++0x -I$(clmpi_DIR)/include/ -I$(libz_
 AM_CXXFLAGS = $(AM_CFLAGS)
 
 rempi_SOURCES =  \
+		rempi_cr.cpp \
+		rempi_cr.h \
 		rempi_pmpi.cpp \
 		rempi_err.cpp \
 		rempi_mem.cpp \

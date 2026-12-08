@@ -13,7 +13,7 @@ target_include_directories (veloc-client PUBLIC $<BUILD_INTERFACE:${VELOC_SOURCE
   $<BUILD_INTERFACE:${VELOC_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>
 )
-target_link_libraries (veloc-client PUBLIC veloc::modules ${COMM_QUEUE_LIBRARIES})
+target_link_libraries (veloc-client PUBLIC veloc::modules ${COMM_QUEUE_LIBRARIES} PRIVATE ${CMAKE_DL_LIBS})
 set_target_properties (veloc-client PROPERTIES EXPORT_NAME client)
 
 # Install libraries

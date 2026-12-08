@@ -26,6 +26,9 @@
 
 #include <string>
 #include <fstream>
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
 
 #include "rempi_event.h"
 #include "rempi_event_list.h"
@@ -47,6 +50,11 @@ class rempi_io_thread : public rempi_thread
 		string record_path;
 		int mode;
 		rempi_encoder *encoder;
+        std::atomic<bool> checkpoint_requested{false};
+        std::mutex checkpoint_mutex;
+        std::condition_variable checkpoint_ready;
+        uint64_t checkpoint_offset = 0;
+        bool checkpoint_ok = false;
 	protected:
 		virtual void run();
 		void write_record();
@@ -59,6 +67,7 @@ class rempi_io_thread : public rempi_thread
 				int mode, rempi_encoder *mc_encoder);
 		~rempi_io_thread();
 		void complete_flush();
+        bool checkpoint_record(uint64_t &offset);
 };
 
 #endif

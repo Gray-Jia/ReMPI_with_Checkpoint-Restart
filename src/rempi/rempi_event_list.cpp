@@ -65,6 +65,9 @@ void rempi_event_list<T>::normal_push(T event)
 template <class T>
 void rempi_event_list<T>::push(rempi_event *event)
 {
+  if (rempi_cr_restart_pending()) {
+    REMPI_ERR("Restore the ReMPI checkpoint before using logged MPI operations");
+  }
   if (is_push_closed) {
     REMPI_ERR("event_list push was closed");
   }
@@ -109,22 +112,20 @@ void rempi_event_list<T>::push_all()
     REMPI_ERR("event_list push was closed");
   }
 
-  if (previous_recording_event != NULL) {
-    /*If previous is not empty, push the event to the event_list*/
-    //    mtx.lock();//a
-    while (events.rough_size() >= max_size) {
-      //      mtx.unlock();
-      REMPI_DBG("rempi_event_list exceeded max_size");
-      usleep(spin_time);
-      //      mtx.lock();
-    }
-    events.enqueue(previous_recording_event);
-    //    mtx.unlock();
-  }
-
+  flush_pending_record_event();
   set_globally_minimal_clock(numeric_limits<size_t>::max());
   close_push();
+}
 
+template <class T>
+void rempi_event_list<T>::flush_pending_record_event()
+{
+  if (previous_recording_event == NULL) return;
+  while (events.rough_size() >= max_size) {
+    usleep(spin_time);
+  }
+  events.enqueue(previous_recording_event);
+  previous_recording_event = NULL;
 }
 
 template <class T>
@@ -152,6 +153,9 @@ This function retunr NULL
 template <class T>
 T rempi_event_list<T>::dequeue_replay(int test_id, int &status)
 {
+  if (rempi_cr_restart_pending()) {
+    REMPI_ERR("Restore the ReMPI checkpoint before consuming replay events");
+  }
   rempi_event *event;
   rempi_spsc_queue<rempi_event*> *spsc_queue;
   bool is_queue_empty;
@@ -210,7 +214,17 @@ T rempi_event_list<T>::dequeue_replay(int test_id, int &status)
   // 	    previous_replaying_event_umap[test_id]->get_matching_group_id());
   /*From here, previous_replaying_event has "event instance" at least*/  
   //  REMPI_DBG("  get previous: %p", previous_replaying_event_umap[test_id]);
-  event = previous_replaying_event_umap[test_id]->pop();
+  rempi_event *packed_event = previous_replaying_event_umap[test_id];
+  event = packed_event->pop();
+  if (rempi_cr_enabled()) {
+    cr_replay_cursor = packed_event->cr_position;
+    if (event == packed_event) {
+      ++cr_replay_cursor.event_index;
+      cr_replay_cursor.repetitions = 0;
+    } else {
+      cr_replay_cursor.repetitions = ++packed_event->cr_position.repetitions;
+    }
+  }
   // REMPI_DBG("  get previous: %p, size: %lu, clock: %lu", previous_replaying_event_umap[test_id], previous_replaying_event_umap[test_id]->size(), 
   //  	    previous_replaying_event_umap[test_id]->get_clock());	    
 

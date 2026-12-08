@@ -57,6 +57,7 @@ class rempi_recorder {
  private:
 
   rempi_encoder *mc_encoder;// = NULL;
+  bool cr_io_started = false;
  protected:
 
   vector<rempi_event*> replaying_event_vec; /*TODO: vector => list*/
@@ -144,6 +145,8 @@ class rempi_recorder {
     }
   
   virtual void init(int rank);
+  bool checkpoint_position(rempi_replay_cursor &position, uint64_t &hash);
+  bool restore_position(rempi_replay_cursor position, uint64_t hash);
   virtual int record_init(int *argc, char ***argv, int rank);
   virtual int replay_init(int *argc, char ***argv, int rank);
   virtual int record_recv_init(void *arg_0, int arg_1, MPI_Datatype arg_2, int arg_3, int arg_4, MPI_Comm arg_5, MPI_Request *arg_6);

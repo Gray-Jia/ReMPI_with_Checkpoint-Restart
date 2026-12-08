@@ -29,6 +29,8 @@
 
 #include "rempi_err.h"
 #include "rempi_event.h"
+#include <limits>
+
 #include "rempi_encoder.h"
 #include "rempi_config.h"
 #include "rempi_compression_util.h"
@@ -115,7 +117,7 @@ bool rempi_encoder_basic::extract_encoder_input_format_chunk(rempi_event_list<re
 
 
   //  REMPI_DBG("length: %d (%d)", input_format->length(), REMPI_MAX_INPUT_FORMAT_LENGTH);
-  if (input_format->length() > rempi_max_event_length || events.is_push_closed_()) {
+  if (checkpoint_flush || input_format->length() > rempi_max_event_length || events.is_push_closed_()) {
     /*If got enough chunck size, OR the end of run*/
     while (1) {
       /*Append events to current check as many as possible*/
@@ -249,14 +251,25 @@ bool rempi_encoder_basic::read_record_file(rempi_encoder_input_format *input_for
 
   this->input_format = input_format;
 
+  const bool capture_cursor = rempi_cr_enabled();
+  const uint64_t chunk_offset = capture_cursor
+      ? static_cast<uint64_t>(static_cast<std::streamoff>(record_fs.tellg())) : 0;
+  const rempi_replay_cursor resume = cr_resume_position;
+  cr_resume_position = {};
+  uint32_t event_index = 0;
   record_fs.read((char*)&record_size, sizeof(size_t));
   size = record_fs.gcount();
-  if (size == 0) {
-    is_no_more_record = true;
-    return is_no_more_record;
+  if (size == 0 && record_fs.eof() && resume.event_index == 0 && resume.repetitions == 0) {
+    return true;
+  }
+  if (size != sizeof(size_t) || record_size == 0 ||
+      record_size > static_cast<size_t>(std::numeric_limits<std::streamsize>::max())) {
+    REMPI_ERR("Invalid ReMPI log block header");
   }
   decoding_event_sequence = (char*)malloc(record_size);
-  record_fs.read(decoding_event_sequence, record_size);
+  if (decoding_event_sequence == NULL || !record_fs.read(decoding_event_sequence, record_size)) {
+    REMPI_ERR("Cannot read ReMPI log block");
+  }
   
   if (rempi_gzip) {
     compressed_payload_vec.push_back(decoding_event_sequence);
@@ -273,10 +286,21 @@ bool rempi_encoder_basic::read_record_file(rempi_encoder_input_format *input_for
 
   for (int i = 0, s = input_format->write_queue_vec.size(); i < s; i++) {
     //    size_t num_vals = input_format->decompressed_size / sizeof(int);
-    size_t num_vals = input_format->write_size_queue_vec[i] / sizeof(int);
+    const size_t data_size = input_format->write_size_queue_vec[i];
+    if (data_size % rempi_event::max_size != 0) {
+      REMPI_ERR("Invalid ReMPI event block size");
+    }
+    size_t num_vals = data_size / sizeof(int);
     size_t decoded_num_vals = 0;
     decoding_event_sequence_int = (int*)input_format->write_queue_vec[i];
     while (decoded_num_vals < num_vals) {
+      const uint32_t index = event_index++;
+      if (index < resume.event_index) {
+        decoding_event_sequence_int += REMPI_MPI_EVENT_INPUT_NUM;
+        decoded_num_vals += REMPI_MPI_EVENT_INPUT_NUM;
+        continue;
+      }
+      const uint32_t skipped = index == resume.event_index ? resume.repetitions : 0;
       type = decoding_event_sequence_int[REMPI_MPI_EVENT_INPUT_INDEX_TYPE];
       if (type == REMPI_MPI_EVENT_TYPE_RECV) {
 	decoded_event = rempi_event::create_recv_event(
@@ -308,6 +332,14 @@ bool rempi_encoder_basic::read_record_file(rempi_encoder_input_format *input_for
             decoded_event->get_msg_id(),
             decoded_event->get_matching_group_id());
 #endif
+      if (decoded_event->get_event_counts() <= 0 ||
+          skipped >= static_cast<uint32_t>(decoded_event->get_event_counts())) {
+        REMPI_ERR("Invalid repetition count in ReMPI replay cursor");
+      }
+      if (capture_cursor) {
+        decoded_event->cr_position = {chunk_offset, index, skipped};
+        decoded_event->mpi_inputs[REMPI_MPI_EVENT_INPUT_INDEX_EVENT_COUNT] -= skipped;
+      }
       input_format->add(decoded_event, 0);
       decoding_event_sequence_int += REMPI_MPI_EVENT_INPUT_NUM;
       decoded_num_vals += REMPI_MPI_EVENT_INPUT_NUM;
@@ -315,6 +347,10 @@ bool rempi_encoder_basic::read_record_file(rempi_encoder_input_format *input_for
     free(input_format->write_queue_vec[i]);
   }
 
+  if (event_index < resume.event_index ||
+      (event_index == resume.event_index && resume.repetitions != 0)) {
+    REMPI_ERR("ReMPI replay cursor is past the end of its block");
+  }
   total_write_size += record_size;
   is_no_more_record = false;
   return is_no_more_record;

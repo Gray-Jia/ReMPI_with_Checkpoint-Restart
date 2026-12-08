@@ -95,6 +95,7 @@ class rempi_re
   int my_rank; // = -1;
   int init_after_pmpi_init(int *argc, char ***argv);
  public:
+  rempi_recorder *checkpoint_recorder() { return recorder; }
  rempi_re(rempi_recorder *rec)
    : my_rank(-1)
     {

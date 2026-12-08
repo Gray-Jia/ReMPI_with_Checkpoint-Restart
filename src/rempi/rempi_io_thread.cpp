@@ -53,6 +53,16 @@ rempi_io_thread::~rempi_io_thread()
 }
 
 
+bool rempi_io_thread::checkpoint_record(uint64_t &offset)
+{
+  recording_events->flush_pending_record_event();
+  std::unique_lock<std::mutex> lock(checkpoint_mutex);
+  checkpoint_requested.store(true);
+  checkpoint_ready.wait(lock, [this] { return !checkpoint_requested.load(); });
+  offset = checkpoint_offset;
+  return checkpoint_ok;
+}
+
 int count = 0;
 void rempi_io_thread::write_record()
 {
@@ -67,6 +77,8 @@ void rempi_io_thread::write_record()
     double s, e;
 
     /*Get a sequence of events, ...  */
+    const bool checkpoint = checkpoint_requested.load();
+    encoder->set_checkpoint_flush(checkpoint);
     is_extracted = encoder->extract_encoder_input_format_chunk(*recording_events, input_format);
 
     if (is_extracted) {
@@ -84,6 +96,13 @@ void rempi_io_thread::write_record()
     } else {
       /*If not, wait for a while in order to reduce CPU usage.*/
       usleep(100);
+    }
+
+    if (checkpoint) {
+      std::lock_guard<std::mutex> lock(checkpoint_mutex);
+      checkpoint_ok = encoder->sync_record_file(checkpoint_offset);
+      checkpoint_requested.store(false);
+      checkpoint_ready.notify_one();
     }
 
     /*if the events is empty, we can finish recoding*/
@@ -130,7 +149,9 @@ void rempi_io_thread::read_record_lite()
       break;
     } else {
       encoder->decode();
-      encoder->insert_encoder_input_format_chunk(*recording_events, *replaying_events);
+      if (input_format->length() != 0) {
+        encoder->insert_encoder_input_format_chunk(*recording_events, *replaying_events);
+      }
       delete input_format;
       input_format = encoder->create_encoder_input_format();
     }

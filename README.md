@@ -321,10 +321,96 @@ When the `--enable-cdc` option is specified, ReMPI require dependent software be
  * STACKP: A static MPI tool enabling to run multiple PMPI tools.
    * https://github.com/PRUNER/StackP.git
  * CLMPI: A PMPI tool for piggybacking Lamport clocks.
-   * https://github.com/PRUNER/CLMPI.git 
+   * https://github.com/PRUNER/CLMPI.git
 
+# Checkpoint and restart with VELOC
 
+ReMPI checkpoints the MPI event stream. ReOMP checkpoints the OpenMP
+synchronization stream. In both workflows, VELOC saves application data and
+progress, such as arrays and iteration counters.
+
+## ReMPI checkpoint and restart
+
+Use the BASIC ReMPI library (`REMPI_ENCODE=0`, `REMPI_GZIP=0`) and the
+ReMPI-aware VELOC client built from [`src/VELOC`](src/VELOC). Load
+`librempi.so` into the MPI ranks with `LD_PRELOAD`. Link with the
+ReMPI-aware VELOC client or select it through `LD_LIBRARY_PATH`.
+
+The application uses its existing `VELOC_Checkpoint` and `VELOC_Restart`
+calls, or the corresponding split APIs. Pass the same positive checkpoint
+version on all ranks. Use a VELOC communicator congruent to
+`MPI_COMM_WORLD` and call at a common application boundary after MPI
+communication and outstanding requests have completed. The VELOC client
+invokes `rempi_checkpoint` after the application checkpoint is saved and
+`rempi_restart` after application memory is recovered. When more than one
+VELOC version is retained, `VELOC_Restart_test` can fall back to the newest
+version with a complete ReMPI checkpoint across all ranks.
+
+| Setting | Value or purpose |
+| --- | --- |
+| `REMPI_CR_ENABLE` | Set to `1` to enable checkpoint and restart. |
+| `REMPI_MODE` | Use `0` for recording or `1` for replay. |
+| `REMPI_DIR` | Shared directory containing the per-rank `rank_N.rempi` logs. Use a fresh log directory for a new recording. |
+| `REMPI_CR_RUN_ID` | Identifier for this checkpoint run. |
+| `REMPI_CR_DIR` | Optional shared checkpoint directory. Defaults to `REMPI_DIR`. |
+| `REMPI_CR_RESTART` | Set to `1` on relaunch before `MPI_Init`. It defers opening the recorder or replay reader until recovery. |
+
+On relaunch, keep the same run ID, mode, rank count and directories. Restore
+before issuing MPI operations that ReMPI records. Recording saves a durable
+write offset, truncates the post-checkpoint tail on restart and continues
+writing. Replay leaves the original logs read-only and restores the log block,
+event index and number of repetitions already consumed. The checkpoint also
+preserves ReMPI's validation hash.
+
+[`test/rempi/rempi_cr_smoke.c`](test/rempi/rempi_cr_smoke.c) is a two-rank
+fault-recovery test. Build it with the VELOC headers and `-lveloc-client`.
+Run `plain` to generate a complete recording, then `crash` and `restore`
+for each mode, with separate VELOC storage for record and replay.
+`split-crash` and `split-restore` exercise the split VELOC APIs. For the split
+replay test, make version 3 incomplete by moving one rank's ReMPI checkpoint
+aside before restarting. The test expects version 2.
+
+## ReOMP checkpoint and restart
+
+Run a ReOMP-instrumented application linked with `libreomp.so`. ReOMP saves
+the OpenMP log positions and the state that determines which thread enters each
+instrumented synchronization region. Recording flushes the logs when saving
+and trims the post-checkpoint tail before resuming. Replay restores the read
+positions and scheduling state while keeping the original logs read-only.
+
+In the versioned workflow, the application calls the ReOMP APIs explicitly.
+Call the mode-specific checkpoint API at the same safe point and with the same
+positive version as the successful application checkpoint. If using VELOC,
+save application memory and iteration progress first. In asynchronous mode,
+wait with `VELOC_Checkpoint_wait` while the application remains at that
+boundary. On relaunch, restore application state through VELOC, then call the
+matching ReOMP restore API with the recovered version before re-entering
+instrumented work.
+
+| Setting or API | Record | Replay |
+| --- | --- | --- |
+| `REOMP_MODE` | `0` | `1` |
+| Enable | `REOMP_RECORD_CKPT_ENABLE=1` | `REOMP_REPLAY_CKPT_ENABLE=1` |
+| Checkpoint directory | `REOMP_RECORD_CKPT_DIR` | `REOMP_REPLAY_CKPT_DIR` |
+| Run identifier | `REOMP_RECORD_CKPT_RUN_ID` | `REOMP_REPLAY_CKPT_RUN_ID` |
+| Restore source | `REOMP_RECORD_RESTORE_FROM` | `REOMP_REPLAY_RESTORE_FROM` |
+| Save | `reomp_record_cr_request_checkpoint_version(version, reason)` | `reomp_replay_cr_request_checkpoint_version(version, reason)` |
+| Restore | `reomp_record_cr_restore_version(version)` | `reomp_replay_cr_restore_version(version)` |
+
+The API declarations are in
+[`reomp_record_cr.h`](src/reomp/reomp_record_cr.h) and
+[`reomp_replay_cr.h`](src/reomp/reomp_replay_cr.h). Set
+`REOMP_DIR` to the directory containing the `.reomp` logs. Keep the same
+log directory, `REOMP_METHOD`, thread count and run ID on relaunch.
+The restore-source setting defaults to `latest`. With a positive version
+passed to the restore API, this setting resolves the file for that version.
+A checkpoint file path can be supplied explicitly instead.
+
+Omitting `REOMP_REPLAY_CKPT_RUN_ID` in checkpoint-enabled replay selects
+the legacy A/B checkpoint format. Keep a run ID set when using the versioned
+ReOMP replay APIs above.
 
 # References
 
   * Kento Sato, Dong H. Ahn, Ignacio Laguna, Gregory L. Lee, and Martin Schulz. 2015. Clock delta compression for scalable order-replay of non-deterministic parallel applications. In Proceedings of the International Conference for High Performance Computing, Networking, Storage and Analysis (SC '15). ACM, New York, NY, USA, , Article 62 , 12 pages. DOI=http://dx.doi.org/10.1145/2807591.2807642
+  * Xiang Fu, Guoyuan Jia, Hui Li, Guanghong Xu, Xin Huang, and Kento Sato. 2027. Lightweight fault tolerance for MPI record-and-replay via mode-aware checkpoint/restart. *Future Generation Computer Systems* 188, 108868. [DOI: 10.1016/j.future.2026.108868](https://doi.org/10.1016/j.future.2026.108868).

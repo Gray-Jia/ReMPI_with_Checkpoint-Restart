@@ -33,6 +33,8 @@
 #define REMPI_MPI_EVENT_TYPE_TEST (2)
 #define REMPI_MPI_EVENT_TYPE_PROB (3)
 
+#include "rempi_cr.h"
+
 #define REMPI_MPI_EVENT_RANK_CANCELED (MPI_ANY_SOURCE - 1)
 
 
@@ -79,6 +81,7 @@ class rempi_event
     
     vector<int> mpi_inputs; /*TODO: use array insted of vector*/
     double ts;
+    rempi_replay_cursor cr_position = {};
 
     rempi_event()
       : clock_order(-1)

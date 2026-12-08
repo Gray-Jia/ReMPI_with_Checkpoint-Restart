@@ -30,6 +30,8 @@
 
 #include <mpi.h>
 
+bool rempi_reqmg_has_pending_requests();
+
 #include "rempi_err.h"
 #include "rempi_mem.h"
 #include "rempi_config.h"

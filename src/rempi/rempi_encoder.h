@@ -207,6 +207,8 @@ class rempi_encoder
   string record_path;
   size_t total_write_size;
   fstream record_fs;
+  rempi_replay_cursor cr_resume_position = {};
+  bool checkpoint_flush = false;
   rempi_compression_util<size_t> compression_util;
   list<rempi_event*> matched_event_pool;
   bool is_event_pooled(rempi_event* replaying_event);
@@ -258,6 +260,9 @@ class rempi_encoder
     virtual rempi_encoder_input_format* create_encoder_input_format();
 
     void open_record_file();
+    bool resume_record_file(rempi_replay_cursor position);
+    bool sync_record_file(uint64_t &offset);
+    void set_checkpoint_flush(bool requested) { checkpoint_flush = requested; }
 
     virtual void close_record_file();
     void set_record_path(string record_path);

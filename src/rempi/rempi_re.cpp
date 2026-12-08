@@ -30,6 +30,8 @@
 #include <mpi.h>
 
 #include "rempi_re.h"
+
+#pragma weak reomp_control
 #include "rempi_err.h"
 #include "rempi_mem.h"
 #include "rempi_mpi_init.h"
@@ -70,7 +72,7 @@ int rempi_re::init_after_pmpi_init(int *argc, char ***argv)
 
   rempi_err_init(my_rank);
 
-  reomp_control(REOMP_AFT_MPI_INIT, NULL, 0);
+  if (reomp_control) reomp_control(REOMP_AFT_MPI_INIT, NULL, 0);
   //  rempi_set_configuration(argc, argv);
 
   return 0;
