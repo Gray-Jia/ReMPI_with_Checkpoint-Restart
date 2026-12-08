@@ -1,0 +1,31 @@
+#!/bin/bash
+
+LIB_DIR=@CMAKE_INSTALL_FULL_LIBDIR@
+BIN_DIR=@CMAKE_INSTALL_FULL_BINDIR@
+TEST_DIR=@CMAKE_CURRENT_BINARY_DIR@
+CFG=$TEST_DIR/heatdis.cfg
+#MPI_OPT="--mca opal_warn_on_missing_libcuda 0"
+
+SCRATCH=@CMAKE_TEST_SCRATCH@
+PERSISTENT=@CMAKE_TEST_PERSISTENT@
+META=@CMAKE_TEST_META@
+
+export LD_LIBRARY_PATH=$LIB_DIR:$LD_LIBRARY_PATH
+export VELOC_BIN=$BIN_DIR
+rm -rf $SCRATCH $PERSISTENT $META
+mkdir -p $SCRATCH $PERSISTENT $META
+
+$VELOC_BIN/veloc-backend $CFG --disable-ec
+echo "First run (expected to fail):"
+mpirun $MPI_OPT -np 2 $TEST_DIR/heatdis_fault 256 $CFG
+rm -rf $SCRATCH
+
+echo "Second run (expected to succeed):"
+mpirun $MPI_OPT -np 2 $TEST_DIR/heatdis_fault 256 $CFG
+EXIT_CODE=$?
+killall veloc-backend
+
+echo "Log of backend:"
+cat /dev/shm/veloc-backend-$HOSTNAME-$UID.log
+
+exit $EXIT_CODE
